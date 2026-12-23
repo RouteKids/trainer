@@ -2,8 +2,9 @@
 const nextConfig = {
   reactStrictMode: true,
   agentRules: false,
-  // Статический экспорт: `npm run build` кладёт готовый сайт в out/
-  output: "export",
+  // Самодостаточная сборка для Docker: .next/standalone содержит сервер и
+  // только нужные зависимости
+  output: "standalone",
 };
 
 export default nextConfig;

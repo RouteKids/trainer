@@ -6,6 +6,7 @@ services:
     image: route-kids-trainer:latest
     container_name: route-kids-trainer
     restart: unless-stopped
-    # Наружу не смотрим: глобальный Caddy на хосте проксирует на этот адрес.
+    # Next.js слушает 3000 внутри контейнера; наружу — только на localhost,
+    # глобальный Caddy на хосте проксирует на этот адрес
     ports:
-      - "127.0.0.1:3010:80"
+      - "127.0.0.1:3010:3000"

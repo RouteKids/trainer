@@ -54,20 +54,17 @@ npm run dev
 
 ## Публикация
 
-Проект собирается в статику: `npm run build` кладёт готовый сайт в `out/` — его можно положить на любой веб-сервер, в Docker или на Vercel.
+Сайт — обычное Next.js-приложение (не статический экспорт): в Docker собирается и работает сервером на Node, как mk-2026.
 
 ### VPS: Docker Compose + Caddy
 
-Статика собирается локально, на сервер приезжает папка `out/` — npm и Node на VPS не нужны. `Dockerfile` только раздаёт готовые файлы через nginx.
+`Dockerfile` — три этапа: зависимости → `next build` (режим `standalone`) → рантайм на `node server.js` без dev-зависимостей. `docker-compose.yml` публикует порт только на `127.0.0.1:3010`, глобальный Caddy на хосте проксирует на него.
 
-Схема как у mk-2026: контейнер публикует порт только на `127.0.0.1:3010`, глобальный Caddy на хосте проксирует на него.
-
-Локально собрать и отправить статику:
+На сервере, в папке проекта:
 
 ```bash
-npm run build
-rsync -avz --delete out/ root@ВАШ_СЕРВЕР:~/trainer/out/
-ssh root@ВАШ_СЕРВЕР 'cd ~/trainer && docker compose up -d --build'
+git pull
+docker compose up -d --build
 ```
 
 В глобальном `Caddyfile` на VPS (`/etc/caddy/Caddyfile`):
@@ -81,9 +78,7 @@ kids.example.ru {
 
 Затем `systemctl reload caddy`. HTTPS Caddy получит сам.
 
-Обновление после правок: `npm run build` и те же `rsync` + `ssh`.
-
-`Dockerfile.node` — вариант со сборкой прямо на сервере. Подходит, только если у VPS есть доступ к `registry.npmjs.org`: без него `npm ci` падает с `Exit handler never called!`.
+Важно про зависимости: в `package-lock.json` записаны адреса корпоративного Artifactory Ozon (`artifactory.s.o3.ru`), с внешнего сервера они недоступны. Поэтому в `Dockerfile` стоит `--registry=https://registry.npmjs.org --replace-registry-host=always` — npm качает те же пакеты с публичного реестра, lock не меняется. Локально на рабочем ноутбуке всё работает как раньше, через корпоративный реестр.
 
 ### Vercel
 
