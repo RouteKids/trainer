@@ -58,31 +58,32 @@ npm run dev
 
 ### VPS: Docker Compose + Caddy
 
-В проекте есть `Dockerfile` (сборка на Node → раздача через nginx) и `docker-compose.yml`, рассчитанный на общую сеть с глобальным Caddy.
+Статика собирается локально, на сервер приезжает папка `out/` — npm и Node на VPS не нужны. `Dockerfile` только раздаёт готовые файлы через nginx.
 
-На сервере, в папке с проектом:
+Схема как у mk-2026: контейнер публикует порт только на `127.0.0.1:3010`, глобальный Caddy на хосте проксирует на него.
+
+Локально собрать и отправить статику:
 
 ```bash
-docker network create caddy          # один раз, если сети ещё нет
-docker compose up -d --build
+npm run build
+rsync -avz --delete out/ root@ВАШ_СЕРВЕР:~/trainer/out/
+ssh root@ВАШ_СЕРВЕР 'cd ~/trainer && docker compose up -d --build'
 ```
 
-Контейнер слушает 80 порт внутри сети `caddy` и наружу ничего не публикует. Если Caddy у вас в другой сети, задайте её имя: `CADDY_NETWORK=proxy docker compose up -d --build`.
-
-В глобальном `Caddyfile`:
+В глобальном `Caddyfile` на VPS (`/etc/caddy/Caddyfile`):
 
 ```caddyfile
 kids.example.ru {
-    encode gzip
-    reverse_proxy route-kids-trainer:80
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:3010
 }
 ```
 
-Затем `caddy reload --config /etc/caddy/Caddyfile` (или рестарт контейнера Caddy). HTTPS Caddy получит сам.
+Затем `systemctl reload caddy`. HTTPS Caddy получит сам.
 
-Обновление после правок: `git pull && docker compose up -d --build`.
+Обновление после правок: `npm run build` и те же `rsync` + `ssh`.
 
-Если Caddy стоит на хосте, а не в Docker, раскомментируйте в `docker-compose.yml` блок `ports` и используйте `reverse_proxy 127.0.0.1:3010`.
+`Dockerfile.node` — вариант со сборкой прямо на сервере. Подходит, только если у VPS есть доступ к `registry.npmjs.org`: без него `npm ci` падает с `Exit handler never called!`.
 
 ### Vercel
 
