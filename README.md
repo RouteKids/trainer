@@ -52,6 +52,49 @@ npm run dev
 
 `Cmd+P` на macOS, `Ctrl+P` на Windows — версия для печати: меню и кнопки скрываются, остаётся текст. Удобно, если нужен бумажный справочник.
 
+## Публикация
+
+Проект собирается в статику: `npm run build` кладёт готовый сайт в `out/` — его можно положить на любой веб-сервер, в Docker или на Vercel.
+
+### VPS: Docker Compose + Caddy
+
+В проекте есть `Dockerfile` (сборка на Node → раздача через nginx) и `docker-compose.yml`, рассчитанный на общую сеть с глобальным Caddy.
+
+На сервере, в папке с проектом:
+
+```bash
+docker network create caddy          # один раз, если сети ещё нет
+docker compose up -d --build
+```
+
+Контейнер слушает 80 порт внутри сети `caddy` и наружу ничего не публикует. Если Caddy у вас в другой сети, задайте её имя: `CADDY_NETWORK=proxy docker compose up -d --build`.
+
+В глобальном `Caddyfile`:
+
+```caddyfile
+kids.example.ru {
+    encode gzip
+    reverse_proxy route-kids-trainer:80
+}
+```
+
+Затем `caddy reload --config /etc/caddy/Caddyfile` (или рестарт контейнера Caddy). HTTPS Caddy получит сам.
+
+Обновление после правок: `git pull && docker compose up -d --build`.
+
+Если Caddy стоит на хосте, а не в Docker, раскомментируйте в `docker-compose.yml` блок `ports` и используйте `reverse_proxy 127.0.0.1:3010`.
+
+### Vercel
+
+```bash
+npx vercel login   # один раз: вход в аккаунт Vercel
+npx vercel --prod
+```
+
+На вопросы отвечайте так: `Set up and deploy?` → **y**, `Link to existing project?` → **N**, `Project name` → **route-kids-trainer**, `In which directory is your code located?` → **./**, `Want to modify these settings?` → **N**. Адрес вида `https://route-kids-trainer.vercel.app` появится в конце вывода. Следующие деплои — той же командой `npx vercel --prod`.
+
+**Учтите:** на Vercel сайт публичный — любой, у кого есть ссылка, увидит содержимое курса.
+
 ## Где править содержимое
 
 - `src/lib/content/01-intro.ts` … `14-habits.ts` — модули и уроки.

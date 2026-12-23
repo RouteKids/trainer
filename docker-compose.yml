@@ -1,0 +1,21 @@
+services:
+  web:
+    build: .
+    image: route-kids-trainer:latest
+    container_name: route-kids-trainer
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - caddy
+    # Если Caddy стоит на хосте, а не в Docker — закомментируйте networks
+    # и включите порт ниже, а в Caddyfile укажите reverse_proxy 127.0.0.1:3010
+    # ports:
+    #   - "127.0.0.1:3010:80"
+
+networks:
+  # Общая сеть с глобальным Caddy: docker network create caddy
+  # Имя можно переопределить: CADDY_NETWORK=proxy docker compose up -d
+  caddy:
+    external: true
+    name: ${CADDY_NETWORK:-caddy}
