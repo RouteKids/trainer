@@ -2,13 +2,13 @@
 FROM node:22-bookworm-slim AS deps
 WORKDIR /app
 
-# В package-lock.json адреса корпоративного Artifactory Ozon, недоступного
-# снаружи. replace-registry-host=always заставляет npm качать те же пакеты
-# с публичного реестра, сам lock при этом не меняется.
-COPY package.json package-lock.json ./
-RUN npm ci \
+# В package-lock.json адреса корпоративного Artifactory Ozon, снаружи они
+# недоступны, поэтому lock сюда не копируется и сборка ставит зависимости
+# из package.json по публичному реестру.
+COPY package.json ./
+RUN npm install \
+      --no-package-lock \
       --registry=https://registry.npmjs.org \
-      --replace-registry-host=always \
       --no-audit --no-fund
 
 # --- 2. Сборка ---

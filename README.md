@@ -78,7 +78,9 @@ kids.example.ru {
 
 Затем `systemctl reload caddy`. HTTPS Caddy получит сам.
 
-Важно про зависимости: в `package-lock.json` записаны адреса корпоративного Artifactory Ozon (`artifactory.s.o3.ru`), с внешнего сервера они недоступны. Поэтому в `Dockerfile` стоит `--registry=https://registry.npmjs.org --replace-registry-host=always` — npm качает те же пакеты с публичного реестра, lock не меняется. Локально на рабочем ноутбуке всё работает как раньше, через корпоративный реестр.
+Важно про зависимости: в `package-lock.json` записаны адреса корпоративного Artifactory Ozon (`artifactory.s.o3.ru`), с внешнего сервера они недоступны. Поэтому `Dockerfile` не копирует lock и ставит пакеты из `package.json` по публичному реестру: `npm install --no-package-lock --registry=https://registry.npmjs.org`. Локально на рабочем ноутбуке всё работает как раньше, через корпоративный реестр.
+
+Минус такого решения — сборка на сервере не прибита к lock: версии берутся по диапазонам из `package.json`. Если нужна воспроизводимость, lock можно один раз переписать на `registry.npmjs.org` и вернуться к `npm ci`.
 
 ### Vercel
 
