@@ -1,10 +1,16 @@
 # --- 1. Сборка статики ---
-FROM node:22-alpine AS build
+# Debian-образ вместо alpine: на musl npm периодически падает с "Exit handler never called"
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
+
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    CI=true \
+    npm_config_fund=false \
+    npm_config_audit=false
 
 # Сначала только манифесты — слой с зависимостями кэшируется между сборками
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 
 COPY . .
 RUN npm run build
